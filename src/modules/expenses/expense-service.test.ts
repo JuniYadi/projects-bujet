@@ -78,17 +78,31 @@ function makeThenableQuery() {
 
 const queryBuilder = makeThenableQuery();
 
+// Create a shared mock supabase client so both @supabase/supabase-js and
+// @/lib/supabase mocks return the same instance.
+const mockSupabaseClient = {
+  from: mock(() => queryBuilder),
+  auth: { signInWithIdToken: mock(), signOut: mock(), startAutoRefresh: mock(), stopAutoRefresh: mock() },
+};
+
+// Expose as a module-level variable so the @/lib/supabase mock can reference it
+// without calling require() (which bypasses Bun's mock system).
+;(globalThis as Record<string, unknown>).__mockSupabaseClient = mockSupabaseClient;
+
+// Also make the supabase module setter reference the same client
+const mockSupabaseModule = {
+  supabase: mockSupabaseClient,
+};
+
+// The @supabase/supabase-js module mock — createClient returns our shared mock client.
+// NOTE: do NOT use require() or import() inside this factory — Bun's mock.module
+// may resolve the real module instead of the mock.
 mock.module('@supabase/supabase-js', () => ({
-  createClient: mock(() => ({
-    from: mock(() => queryBuilder),
-    auth: { signInWithIdToken: mock(), signOut: mock() },
-  })),
+  createClient: mock(() => mockSupabaseClient),
 }));
 
-mock.module('@/lib/supabase', () => {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const { createClient } = require('@supabase/supabase-js');
-});
+// The @/lib/supabase module mock — returns the shared mock client, not a real Supabase client.
+mock.module('@/lib/supabase', () => mockSupabaseModule);
 
 mock.module('@/lib/crypto', () => ({
   encryptExpenseDetails: mock(
