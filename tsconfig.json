@@ -15,5 +15,11 @@
     "**/*.test.ts",
     "**/*.test.tsx",
     "src/test-setup.ts"
+  ],
+  "include": [
+    "**/*.ts",
+    "**/*.tsx",
+    ".expo/types/**/*.ts",
+    "expo-env.d.ts"
   ]
 }

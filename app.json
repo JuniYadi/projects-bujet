@@ -8,11 +8,11 @@
     "scheme": "bujet",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "bundleIdentifier": "com.juniyadi.bujet",
+      "bundleIdentifier": "app.bujet",
       "icon": "./assets/expo.icon"
     },
     "android": {
-      "package": "com.juniyadi.bujet",
+      "package": "app.bujet",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
