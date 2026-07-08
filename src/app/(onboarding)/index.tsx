@@ -1,9 +1,45 @@
-import { StyleSheet, Text, View, TouchableOpacity } from 'react-native';
+import { StyleSheet, Text, View, TouchableOpacity, Alert } from 'react-native';
+import { router } from 'expo-router';
 
 import { Screen } from '@/components/screen';
 import { Colors, Radius, Spacing } from '@/constants/theme';
+import { signInWithApple, signInWithGoogle, AuthProviderUnavailableError } from '@/lib/auth';
+import { getOrCreateDeviceKey } from '@/lib/device-keys';
+import { useAppStore } from '@/stores/app-store';
 
 export default function OnboardingScreen() {
+  const setCurrentUser = useAppStore((s) => s.setCurrentUser);
+
+  async function handleAppleSignIn() {
+    try {
+      const user = await signInWithApple();
+      setCurrentUser({ id: user.id, name: user.user_metadata?.full_name ?? user.email ?? 'Pengguna', email: user.email });
+      await getOrCreateDeviceKey(user.id);
+      router.replace('/(onboarding)/privacy');
+    } catch (e) {
+      if (e instanceof AuthProviderUnavailableError) {
+        Alert.alert('Info', e.message);
+      } else {
+        Alert.alert('Error', 'Gagal masuk dengan Apple.');
+      }
+    }
+  }
+
+  async function handleGoogleSignIn() {
+    try {
+      const user = await signInWithGoogle();
+      setCurrentUser({ id: user.id, name: user.user_metadata?.full_name ?? user.email ?? 'Pengguna', email: user.email });
+      await getOrCreateDeviceKey(user.id);
+      router.replace('/(onboarding)/privacy');
+    } catch (e) {
+      if (e instanceof AuthProviderUnavailableError) {
+        Alert.alert('Info', e.message);
+      } else {
+        Alert.alert('Error', 'Gagal masuk dengan Google.');
+      }
+    }
+  }
+
   return (
     <Screen style={styles.screen}>
       <View style={styles.hero}>
@@ -15,25 +51,17 @@ export default function OnboardingScreen() {
         <TouchableOpacity
           style={[styles.authButton, styles.appleButton]}
           activeOpacity={0.8}
-          onPress={() => {
-            // Will be wired in Phase 2
-          }}
+          onPress={handleAppleSignIn}
         >
-          <Text style={[styles.appleButtonText]}>
-            Masuk dengan Apple
-          </Text>
+          <Text style={styles.appleButtonText}>Masuk dengan Apple</Text>
         </TouchableOpacity>
 
         <TouchableOpacity
           style={[styles.authButton, styles.googleButton]}
           activeOpacity={0.8}
-          onPress={() => {
-            // Will be wired in Phase 2
-          }}
+          onPress={handleGoogleSignIn}
         >
-          <Text style={[styles.googleButtonText]}>
-            Masuk dengan Google
-          </Text>
+          <Text style={styles.googleButtonText}>Masuk dengan Google</Text>
         </TouchableOpacity>
       </View>
     </Screen>

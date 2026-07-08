@@ -1,4 +1,4 @@
-import { StyleSheet, Text, TouchableOpacity } from 'react-native';
+import { StyleSheet, Text, TouchableOpacity, Alert } from 'react-native';
 import { router } from 'expo-router';
 
 import { Screen } from '@/components/screen';
@@ -6,10 +6,22 @@ import { ThemedView } from '@/components/themed-view';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useAppStore } from '@/stores/app-store';
+import { signOut } from '@/lib/auth';
 
 export default function SettingsScreen() {
   const theme = useTheme();
   const currentUser = useAppStore((s) => s.currentUser);
+  const setCurrentUser = useAppStore((s) => s.setCurrentUser);
+
+  async function handleSignOut() {
+    try {
+      await signOut();
+      setCurrentUser(null);
+      router.replace('/(onboarding)');
+    } catch {
+      Alert.alert('Error', 'Gagal keluar.');
+    }
+  }
 
   return (
     <Screen>
@@ -17,9 +29,11 @@ export default function SettingsScreen() {
 
       {currentUser && (
         <ThemedView type="surface" style={styles.card}>
-          <Text style={[styles.userName, { color: theme.text }]}>{currentUser.name}</Text>
+          <Text style={[styles.userName, { color: theme.text }]} selectable>
+            {currentUser.name}
+          </Text>
           {currentUser.email && (
-            <Text style={[styles.userEmail, { color: theme.textSecondary }]}>
+            <Text style={[styles.userEmail, { color: theme.textSecondary }]} selectable>
               {currentUser.email}
             </Text>
           )}
@@ -36,9 +50,7 @@ export default function SettingsScreen() {
       <TouchableOpacity
         style={[styles.signOutButton, { backgroundColor: theme.danger }]}
         activeOpacity={0.8}
-        onPress={() => {
-          // Will be wired in Phase 2
-        }}
+        onPress={handleSignOut}
       >
         <Text style={styles.signOutText}>Keluar</Text>
       </TouchableOpacity>
