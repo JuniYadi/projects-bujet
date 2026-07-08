@@ -6,7 +6,7 @@ import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 export default function InviteScreen() {
-  const { inviteId } = useLocalSearchParams<{ inviteId: string }>();
+  useLocalSearchParams<{ inviteId: string }>();
   const theme = useTheme();
 
   return (

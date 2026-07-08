@@ -1,7 +1,7 @@
 import { StyleSheet, View, Text } from 'react-native';
 
 import { ThemedView } from '@/components/themed-view';
-import { Colors, Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { CATEGORY_EMOJI, CATEGORY_LABELS } from '@/lib/categories';
 import type { Expense } from '@/types';
 import { useTheme } from '@/hooks/use-theme';
