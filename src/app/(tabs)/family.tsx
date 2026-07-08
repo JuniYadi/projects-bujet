@@ -10,9 +10,6 @@ import { useAppStore } from '@/stores/app-store';
 import {
   createFamily,
   createInvite,
-  createJoinRequest,
-  approveJoinRequest,
-  rejectJoinRequest,
 } from '@/modules/family/family-service';
 
 export default function FamilyScreen() {

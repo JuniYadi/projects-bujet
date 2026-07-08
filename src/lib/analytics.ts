@@ -16,20 +16,6 @@ export type AnalyticsEvent =
   | 'notification_tapped'
   | 'expense_saved_from_notification';
 
-const FORBIDDEN_KEYS = new Set([
-  'item',
-  'itemName',
-  'rawInput',
-  'raw_input',
-  'note',
-  'notes',
-  'encrypted_item_data',
-  'encryptedPayload',
-  'payload',
-  'amount',
-  'category',
-]);
-
 const FORBIDDEN_KEYS: Record<string, true> = {
   item: true,
   itemName: true,
@@ -43,21 +29,35 @@ const FORBIDDEN_KEYS: Record<string, true> = {
   amount: true,
   category: true,
 };
+
+let client: PostHog | null = null;
+let devWarningShown = false;
+
+function sanitizeProperties(
+  properties?: Record<string, boolean | string | number>,
 ): Record<string, boolean | string | number> | undefined {
   if (!properties) return undefined;
 
   const sanitized: Record<string, boolean | string | number> = {};
+  let dropped = false;
   for (const key of Object.keys(properties)) {
-    if (FORBIDDEN_KEYS.has(key)) {
-      if (__DEV__) {
-        console.warn(`[analytics] Dropped forbidden property key "${key}" from event`);
-      }
+    if (FORBIDDEN_KEYS[key]) {
+      dropped = true;
       continue;
     }
     sanitized[key] = properties[key];
   }
+
+  if (dropped && __DEV__) {
+    console.warn('[analytics] Dropped forbidden property key(s) from event');
+  }
   return Object.keys(sanitized).length > 0 ? sanitized : undefined;
-    if (FORBIDDEN_KEYS[key]) {
+}
+
+function getClient(): PostHog | null {
+  if (client) return client;
+
+  const apiKey = process.env.EXPO_PUBLIC_POSTHOG_API_KEY;
   if (!apiKey) {
     if (!devWarningShown) {
       console.warn(
