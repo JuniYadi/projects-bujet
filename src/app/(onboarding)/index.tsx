@@ -120,28 +120,7 @@ export default function OnboardingScreen() {
       </View>
 
       <View style={styles.buttons}>
-        <TouchableOpacity
-          style={[styles.authButton, styles.appleButton]}
-          activeOpacity={0.8}
-          onPress={handleAppleSignIn}
-        >
-          <Text style={styles.appleButtonText}>Continue with Apple</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[styles.authButton, styles.googleButton]}
-          activeOpacity={0.8}
-          onPress={handleGoogleSignIn}
-        >
-          <Text style={styles.googleButtonText}>Continue with Google</Text>
-        </TouchableOpacity>
-
-        <View style={styles.divider}>
-          <View style={[styles.dividerLine, { backgroundColor: theme.border }]} />
-          <Text style={[styles.dividerText, { color: theme.textSecondary }]}>atau</Text>
-          <View style={[styles.dividerLine, { backgroundColor: theme.border }]} />
-        </View>
-
+        {/* Magic link — primary action, top */}
         {step === 'email' ? (
           <View style={styles.emailSection}>
             <TextInput
@@ -192,6 +171,34 @@ export default function OnboardingScreen() {
             </TouchableOpacity>
           </View>
         )}
+
+        {/* Divider */}
+        <View style={styles.divider}>
+          <View style={[styles.dividerLine, { backgroundColor: theme.border }]} />
+          <Text style={[styles.dividerText, { color: theme.textSecondary }]}>atau</Text>
+          <View style={[styles.dividerLine, { backgroundColor: theme.border }]} />
+        </View>
+
+        {/* Icon-only social buttons — bottom */}
+        <View style={styles.socialRow}>
+          <TouchableOpacity
+            style={[styles.iconButton, styles.appleIconButton]}
+            activeOpacity={0.8}
+            onPress={handleAppleSignIn}
+            accessibilityLabel="Masuk dengan Apple"
+          >
+            <Text style={styles.appleIconText}></Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.iconButton, styles.googleIconButton]}
+            activeOpacity={0.8}
+            onPress={handleGoogleSignIn}
+            accessibilityLabel="Masuk dengan Google"
+          >
+            <Text style={styles.googleIconText}>G</Text>
+          </TouchableOpacity>
+        </View>
       </View>
 
     </Screen>
