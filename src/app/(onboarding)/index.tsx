@@ -99,7 +99,7 @@ export default function OnboardingScreen() {
         >
           <View style={styles.hero}>
             <Image
-              source={require('@/assets/images/logo.png')}
+              source={require('@/assets/images/logo-glow.png')}
               style={styles.logoImage}
               contentFit="contain"
               accessibilityLabel="Bujet logo"
