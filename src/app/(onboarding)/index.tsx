@@ -6,6 +6,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Screen } from '@/components/screen';
 import { ThemedView } from '@/components/themed-view';
 import { Colors, Radius, Spacing } from '@/constants/theme';
+import { SymbolView } from 'expo-symbols';
 import { useTheme } from '@/hooks/use-theme';
 import {
   signInWithApple,
@@ -95,6 +96,7 @@ export default function OnboardingScreen() {
           contentFit="contain"
           accessibilityLabel="Bujet logo"
         />
+        <Text style={styles.appName}>Bujet</Text>
         <Text style={styles.tagline}>Family money, minus the drama.</Text>
       </View>
 
@@ -187,7 +189,11 @@ export default function OnboardingScreen() {
             onPress={handleAppleSignIn}
             accessibilityLabel="Masuk dengan Apple"
           >
-            <Text style={styles.appleIconText}></Text>
+            <SymbolView
+              name={{ ios: 'apple.logo', android: 'android', web: 'web' }}
+              size={24}
+              tintColor="#fff"
+            />
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -218,6 +224,13 @@ const styles = StyleSheet.create({
     width: 80,
     height: 80,
     marginBottom: Spacing.two,
+  },
+  appName: {
+    fontSize: 28,
+    fontWeight: '800',
+    color: Colors.light.text,
+    letterSpacing: -0.5,
+    marginBottom: Spacing.half,
   },
   tagline: {
     fontSize: 15,
@@ -269,11 +282,6 @@ const styles = StyleSheet.create({
   appleIconButton: {
     backgroundColor: '#000',
   },
-  appleIconText: {
-    color: '#fff',
-    fontSize: 24,
-    lineHeight: 28,
-  },
   googleIconButton: {
     backgroundColor: '#fff',
     borderWidth: 1,
@@ -307,6 +315,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.four,
     fontSize: 17,
     minHeight: Spacing.touchTarget,
+    backgroundColor: '#FFFFFF',
   },
   otpButton: {
     paddingVertical: Spacing.three,
