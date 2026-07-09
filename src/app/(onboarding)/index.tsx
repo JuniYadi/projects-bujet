@@ -324,4 +324,9 @@ const styles = StyleSheet.create({
     fontSize: 14,
     marginTop: Spacing.three,
   },
+  backLink: {
+    fontSize: 14,
+    textAlign: 'center',
+    fontWeight: '600',
+  },
 });
