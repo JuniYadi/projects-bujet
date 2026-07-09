@@ -19,7 +19,7 @@ export default function MonthScreen() {
   const theme = useTheme();
   const expenses = useAppStore((s) => s.expenses);
 
-  const { monthTotal, categories, weekly, topCategory, topThree } = useMemo(
+  const { total: monthTotal, categories, weekly, topCategory } = useMemo(
     () => summarizeMonth(expenses, new Date()),
     [expenses],
   );
@@ -53,9 +53,7 @@ export default function MonthScreen() {
       )}
 
       {/* Weekly breakdown */}
-      <Text style={[styles.sectionTitle, { color: theme.text }]}>
-        Per Minggu
-      </Text>
+      <Text style={[styles.sectionTitle, { color: theme.text }]}>Per Minggu</Text>
       {weekly.map((w) => (
         <View key={w.weekStart} style={styles.weekRow}>
           <Text style={[styles.weekLabel, { color: theme.text }]}>
@@ -68,9 +66,7 @@ export default function MonthScreen() {
       ))}
 
       {/* Category mix card */}
-      <Text style={[styles.sectionTitle, { color: theme.text }]}>
-        Campuran Kategori
-      </Text>
+      <Text style={[styles.sectionTitle, { color: theme.text }]}>Campuran Kategori</Text>
       {categories.map((cat) => (
         <CategoryRow
           key={cat.category}

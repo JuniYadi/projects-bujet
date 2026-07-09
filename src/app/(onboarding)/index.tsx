@@ -16,7 +16,7 @@ export default function OnboardingScreen() {
     try {
       const user = await signInWithApple();
       await hydrateSignedInState(user);
-      router.replace(next ?? '/(onboarding)/privacy');
+      router.replace((next ?? '/(onboarding)/privacy') as any);
     } catch (e) {
       if (e instanceof AuthProviderUnavailableError) {
         Alert.alert('Info', e.message);
@@ -30,7 +30,7 @@ export default function OnboardingScreen() {
     try {
       const user = await signInWithGoogle();
       await hydrateSignedInState(user);
-      router.replace(next ?? '/(onboarding)/privacy');
+      router.replace((next ?? '/(onboarding)/privacy') as any);
     } catch (e) {
       if (e instanceof AuthProviderUnavailableError) {
         Alert.alert('Info', e.message);

@@ -32,11 +32,9 @@ export default function TabLayout() {
       <Tabs.Screen
         name="today"
         options={{
-          title: TAB_CONFIG.today.label,
-          tabBarLabel: TAB_CONFIG.today.label,
           tabBarIcon: ({ color, size }) => (
             <SymbolView
-              name={{ ios: TAB_CONFIG.today.ios, android: TAB_CONFIG.today.android, web: TAB_CONFIG.today.web }}
+              name={{ ios: TAB_CONFIG.today.ios, android: TAB_CONFIG.today.android, web: TAB_CONFIG.today.web } as any}
               tintColor={color}
               size={size ?? 24}
             />
@@ -46,11 +44,9 @@ export default function TabLayout() {
       <Tabs.Screen
         name="week"
         options={{
-          title: TAB_CONFIG.week.label,
-          tabBarLabel: TAB_CONFIG.week.label,
           tabBarIcon: ({ color, size }) => (
             <SymbolView
-              name={{ ios: TAB_CONFIG.week.ios, android: TAB_CONFIG.week.android, web: TAB_CONFIG.week.web }}
+              name={{ ios: TAB_CONFIG.week.ios, android: TAB_CONFIG.week.android, web: TAB_CONFIG.week.web } as any}
               tintColor={color}
               size={size ?? 24}
             />
@@ -60,11 +56,9 @@ export default function TabLayout() {
       <Tabs.Screen
         name="month"
         options={{
-          title: TAB_CONFIG.month.label,
-          tabBarLabel: TAB_CONFIG.month.label,
           tabBarIcon: ({ color, size }) => (
             <SymbolView
-              name={{ ios: TAB_CONFIG.month.ios, android: TAB_CONFIG.month.android, web: TAB_CONFIG.month.web }}
+              name={{ ios: TAB_CONFIG.month.ios, android: TAB_CONFIG.month.android, web: TAB_CONFIG.month.web } as any}
               tintColor={color}
               size={size ?? 24}
             />
@@ -74,11 +68,9 @@ export default function TabLayout() {
       <Tabs.Screen
         name="family"
         options={{
-          title: TAB_CONFIG.family.label,
-          tabBarLabel: TAB_CONFIG.family.label,
           tabBarIcon: ({ color, size }) => (
             <SymbolView
-              name={{ ios: TAB_CONFIG.family.ios, android: TAB_CONFIG.family.android, web: TAB_CONFIG.family.web }}
+              name={{ ios: TAB_CONFIG.family.ios, android: TAB_CONFIG.family.android, web: TAB_CONFIG.family.web } as any}
               tintColor={color}
               size={size ?? 24}
             />
@@ -88,11 +80,9 @@ export default function TabLayout() {
       <Tabs.Screen
         name="pro"
         options={{
-          title: TAB_CONFIG.pro.label,
-          tabBarLabel: TAB_CONFIG.pro.label,
           tabBarIcon: ({ color, size }) => (
             <SymbolView
-              name={{ ios: TAB_CONFIG.pro.ios, android: TAB_CONFIG.pro.android, web: TAB_CONFIG.pro.web }}
+              name={{ ios: TAB_CONFIG.pro.ios, android: TAB_CONFIG.pro.android, web: TAB_CONFIG.pro.web } as any}
               tintColor={color}
               size={size ?? 24}
             />

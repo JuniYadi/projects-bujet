@@ -41,11 +41,7 @@ export default function TodayScreen() {
   }, []);
 
   const handleReviewSave = useCallback(
-    async (edited: {
-      item: string;
-      amountText: string;
-      category: Category;
-    }) => {
+    async (edited: { item: string; amount: number; category: Category }) => {
       if (!parsed) return;
 
       try {
@@ -53,7 +49,7 @@ export default function TodayScreen() {
           item: edited.item,
           rawInput: parsed.rawInput,
           note: null,
-          amount: parseInt(edited.amountText.replace(/[^0-9]/g, ''), 10) || 0,
+          amount: edited.amount,
           category: edited.category,
         });
       } catch {

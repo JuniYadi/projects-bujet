@@ -7,7 +7,7 @@ import { CategoryRow } from '@/components/category-row';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useAppStore } from '@/stores/app-store';
-import { summarizeWeek, getDayKey } from '@/lib/reporting';
+import { summarizeWeek } from '@/lib/reporting';
 
 const dayLabels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
@@ -15,7 +15,7 @@ export default function WeekScreen() {
   const theme = useTheme();
   const expenses = useAppStore((s) => s.expenses);
 
-  const { weekTotal, daily, categories } = useMemo(
+  const { total: weekTotal, daily, categories } = useMemo(
     () => summarizeWeek(expenses, new Date()),
     [expenses],
   );
@@ -58,9 +58,7 @@ export default function WeekScreen() {
       </View>
 
       {/* Category breakdown */}
-      <Text style={[styles.sectionTitle, { color: theme.text }]}>
-        Kategori
-      </Text>
+      <Text style={[styles.sectionTitle, { color: theme.text }]}>Kategori</Text>
       {categories.map((cat) => (
         <CategoryRow
           key={cat.category}

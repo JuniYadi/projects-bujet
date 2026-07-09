@@ -45,6 +45,11 @@ mock.module('react-native', () => ({
     currentState: 'active',
   },
   Platform: { OS: 'ios', Version: 0, select: (obj: Record<string, unknown>) => obj.ios },
+  NativeModules: {},
+  TurboModuleRegistry: { getEnforcing: () => null },
+  NativeEventEmitter: class {},
+  DeviceEventEmitter: { addListener: () => ({ remove: () => {} }) },
+  StyleSheet: { create: (s: Record<string, unknown>) => s },
 }));
 
 // Insert results — mutable so tests can override
@@ -118,10 +123,22 @@ mock.module('@/lib/crypto', () => ({
     (encrypted: { ciphertext: string }, _key: Uint8Array) => atob(encrypted.ciphertext),
   ),
   generateFamilyKey: mock(() => new Uint8Array(32).fill(42)),
+  generateDeviceKeypair: mock(() => ({ publicKey: 'pub', privateKey: 'priv' })),
+  deriveSharedSecret: mock(() => new Uint8Array(32)),
+  encryptWithAES256GCM: mock(
+    (plaintext: string, _key: Uint8Array) => ({
+      nonce: 'dGVzdC1ub25jZQ==',
+      ciphertext: btoa(plaintext),
+      tag: 'dGVzdC10YWc=',
+    }),
+  ),
 }));
 
-import type { Category } from '@/types';
-
+// Mock device-keys since family-service imports it
+mock.module('@/lib/device-keys', () => ({
+  getOrCreateDeviceKey: mock(() => Promise.resolve({ id: 'device-1', userId: 'user-1', publicKey: 'dGVzdA==', deviceName: 'Test' })),
+  getDevicePrivateKey: mock(() => Promise.resolve('dGVzdC1wcml2YXRlLWtleQ==')),
+}));
 // ----------------------------------------------------------------
 // Tests
 // ----------------------------------------------------------------
