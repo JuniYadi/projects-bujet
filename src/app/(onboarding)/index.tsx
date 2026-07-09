@@ -1,12 +1,15 @@
-import { StyleSheet, Text, View, TouchableOpacity, Alert } from 'react-native';
+import { StyleSheet, Text, View, TouchableOpacity, Alert, Platform } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 
 import { Screen } from '@/components/screen';
+import { ThemedView } from '@/components/themed-view';
 import { Colors, Radius, Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 import { signInWithApple, signInWithGoogle, AuthProviderUnavailableError } from '@/lib/auth';
 import { hydrateSignedInState } from '@/lib/app-bootstrap';
 
 export default function OnboardingScreen() {
+  const theme = useTheme();
   const { next } = useLocalSearchParams<{ next?: string }>();
 
   async function handleAppleSignIn() {
@@ -40,8 +43,29 @@ export default function OnboardingScreen() {
   return (
     <Screen style={styles.screen}>
       <View style={styles.hero}>
-        <Text style={styles.title}>Bujet</Text>
-        <Text style={styles.subtitle}>Catat pengeluaran secepat chat.</Text>
+        <Text style={styles.logo}>Bujet</Text>
+        <Text style={styles.tagline}>Family money, minus the drama.</Text>
+      </View>
+
+      <Text style={styles.title}>Catat pengeluaran secepat chat.</Text>
+      <Text style={styles.description}>
+        Ketik apa yang kamu beli dan nominalnya. Bujet akan merapikannya.
+      </Text>
+
+      {/* Feature cards */}
+      <View style={styles.features}>
+        <ThemedView type="surface" style={styles.featureCard}>
+          <Text style={[styles.featureTitle, { color: theme.text }]}>3-second input</Text>
+          <Text style={[styles.featureBody, { color: theme.textSecondary }]}>Ketik & kirim.</Text>
+        </ThemedView>
+        <ThemedView type="surface" style={styles.featureCard}>
+          <Text style={[styles.featureTitle, { color: theme.text }]}>Shared log</Text>
+          <Text style={[styles.featureBody, { color: theme.textSecondary }]}>Semua lihat.</Text>
+        </ThemedView>
+        <ThemedView type="surface" style={styles.featureCard}>
+          <Text style={[styles.featureTitle, { color: theme.text }]}>Private details</Text>
+          <Text style={[styles.featureBody, { color: theme.textSecondary }]}>Catatan terenkripsi.</Text>
+        </ThemedView>
       </View>
 
       <View style={styles.buttons}>
@@ -50,7 +74,7 @@ export default function OnboardingScreen() {
           activeOpacity={0.8}
           onPress={handleAppleSignIn}
         >
-          <Text style={styles.appleButtonText}>Masuk dengan Apple</Text>
+          <Text style={styles.appleButtonText}>Continue with Apple</Text>
         </TouchableOpacity>
 
         <TouchableOpacity
@@ -58,9 +82,17 @@ export default function OnboardingScreen() {
           activeOpacity={0.8}
           onPress={handleGoogleSignIn}
         >
-          <Text style={styles.googleButtonText}>Masuk dengan Google</Text>
+          <Text style={styles.googleButtonText}>Continue with Google</Text>
         </TouchableOpacity>
       </View>
+
+      <TouchableOpacity
+        style={[styles.startFreeButton, { backgroundColor: theme.primary }]}
+        activeOpacity={0.8}
+        onPress={Platform.OS === 'ios' ? handleAppleSignIn : handleGoogleSignIn}
+      >
+        <Text style={styles.startFreeText}>Start free</Text>
+      </TouchableOpacity>
     </Screen>
   );
 }
@@ -68,25 +100,51 @@ export default function OnboardingScreen() {
 const styles = StyleSheet.create({
   screen: {
     justifyContent: 'center',
+    paddingHorizontal: Spacing.four,
   },
   hero: {
     alignItems: 'center',
-    marginBottom: Spacing.six * 2,
+    marginBottom: Spacing.five,
+  },
+  logo: {
+    fontSize: 36,
+    fontWeight: '800',
+    color: Colors.light.primary,
+  },
+  tagline: {
+    fontSize: 15,
+    color: Colors.light.textSecondary,
+    marginTop: Spacing.half,
   },
   title: {
-    fontSize: 48,
+    fontSize: 26,
     fontWeight: '700',
-    color: Colors.light.primary,
-    marginBottom: Spacing.two,
+    marginBottom: Spacing.one,
   },
-  subtitle: {
-    fontSize: 18,
+  description: {
+    fontSize: 16,
     color: Colors.light.textSecondary,
-    textAlign: 'center',
+    lineHeight: 24,
+    marginBottom: Spacing.four,
+  },
+  features: {
+    gap: Spacing.two,
+    marginBottom: Spacing.four,
+  },
+  featureCard: {
+    padding: Spacing.three,
+    borderRadius: Radius.card,
+  },
+  featureTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    marginBottom: Spacing.half,
+  },
+  featureBody: {
+    fontSize: 14,
   },
   buttons: {
     gap: Spacing.two,
-    paddingHorizontal: Spacing.four,
   },
   authButton: {
     paddingVertical: Spacing.three,
@@ -113,5 +171,18 @@ const styles = StyleSheet.create({
     color: '#333',
     fontSize: 17,
     fontWeight: '600',
+  },
+  startFreeButton: {
+    paddingVertical: Spacing.three,
+    borderRadius: Radius.button,
+    alignItems: 'center',
+    minHeight: Spacing.touchTarget,
+    justifyContent: 'center',
+    marginTop: Spacing.three,
+  },
+  startFreeText: {
+    color: '#fff',
+    fontSize: 17,
+    fontWeight: '700',
   },
 });

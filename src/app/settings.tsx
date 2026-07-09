@@ -42,9 +42,30 @@ export default function SettingsScreen() {
 
       <TouchableOpacity
         style={[styles.link, { borderColor: theme.border }]}
+        onPress={() => {}}
+      >
+        <Text style={[styles.linkText, { color: theme.text }]}>Family settings</Text>
+      </TouchableOpacity>
+
+      <TouchableOpacity
+        style={[styles.link, { borderColor: theme.border }]}
+        onPress={() => Alert.alert('Coming after MVP validation.')}
+      >
+        <Text style={[styles.linkText, { color: theme.text }]}>Pro plan</Text>
+      </TouchableOpacity>
+
+      <TouchableOpacity
+        style={[styles.link, { borderColor: theme.border }]}
+        onPress={() => {}}
+      >
+        <Text style={[styles.linkText, { color: theme.text }]}>Weekly summary</Text>
+      </TouchableOpacity>
+
+      <TouchableOpacity
+        style={[styles.link, { borderColor: theme.border }]}
         onPress={() => router.push('/(onboarding)/privacy')}
       >
-        <Text style={[styles.linkText, { color: theme.text }]}>Kebijakan Privasi</Text>
+        <Text style={[styles.linkText, { color: theme.text }]}>Privacy</Text>
       </TouchableOpacity>
 
       <TouchableOpacity
@@ -67,7 +88,7 @@ const styles = StyleSheet.create({
   card: {
     padding: Spacing.three,
     borderRadius: Radius.card,
-    marginBottom: Spacing.three,
+    marginBottom: Spacing.two,
   },
   userName: {
     fontSize: 18,
@@ -75,12 +96,11 @@ const styles = StyleSheet.create({
   },
   userEmail: {
     fontSize: 14,
-    marginTop: 2,
+    marginTop: Spacing.half,
   },
   link: {
-    paddingVertical: Spacing.two,
+    paddingVertical: Spacing.three,
     borderBottomWidth: 1,
-    marginBottom: Spacing.three,
   },
   linkText: {
     fontSize: 16,
@@ -91,6 +111,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     minHeight: Spacing.touchTarget,
     justifyContent: 'center',
+    marginTop: Spacing.four,
   },
   signOutText: {
     color: '#fff',

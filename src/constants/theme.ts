@@ -9,8 +9,8 @@ export const Colors = {
     accent: '#FFD54F',
     success: '#7ED957',
     danger: '#FF6B6B',
-    text: '#2B2B2B',
-    textSecondary: '#6F625B',
+    text: '#2F3437',
+    textSecondary: '#7D858C',
     backgroundElement: '#FFFFFF',
     backgroundSelected: '#FFE6EC',
     border: '#F2D8CE',
@@ -66,7 +66,7 @@ export const Spacing = {
 } as const;
 
 export const Radius = {
-  card: 26,
+  card: 32,
   button: 999,
   input: 20,
   sheet: 32,
