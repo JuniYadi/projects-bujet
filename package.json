@@ -13,7 +13,7 @@
     "expo": "~57.0.4",
     "expo-apple-authentication": "~57.0.0",
     "expo-application": "~57.0.0",
-    "expo-auth-session": "~57.0.2",
+    "expo-auth-session": "^57.0.2",
     "expo-clipboard": "~57.0.0",
     "expo-constants": "~57.0.3",
     "expo-dev-client": "~57.0.5",
@@ -44,6 +44,7 @@
     "react-native-url-polyfill": "^3.0.0",
     "react-native-web": "~0.21.0",
     "react-native-worklets": "0.10.0",
+    "simple-icons": "^16.25.0",
     "zustand": "^5.0.14"
   },
   "devDependencies": {

@@ -4,14 +4,32 @@ import { Stack } from 'expo-router/stack';
 import { StatusBar } from 'expo-status-bar';
 import { useColorScheme } from 'react-native';
 import { PostHogProvider } from 'posthog-react-native';
+import * as Linking from 'expo-linking';
 
 import { Colors } from '@/constants/theme';
 import { getPostHogClient } from '@/lib/analytics';
 import { useAppStore } from '@/stores/app-store';
 import { startExpenseSync } from '@/modules/expenses/expense-service';
+import { createSessionFromUrl } from '@/lib/auth';
 export default function RootLayout() {
   const scheme = useColorScheme();
   const currentUser = useAppStore((s) => s.currentUser);
+
+  // Handle deep link from magic link email
+  useEffect(() => {
+    const handleDeepLink = (url: string) => {
+      createSessionFromUrl(url).catch(console.error);
+    };
+
+    const sub = Linking.addEventListener('url', ({ url }) => handleDeepLink(url));
+
+    // Also handle URL that opened the app (cold start)
+    Linking.getInitialURL().then((url) => {
+      if (url) handleDeepLink(url);
+    });
+
+    return () => sub.remove();
+  }, []);
 
   useEffect(() => {
     if (currentUser) {
