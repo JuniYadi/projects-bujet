@@ -16,6 +16,20 @@ mock.module('expo-apple-authentication', () => ({
   AppleAuthenticationScope: { FULL_NAME: 0, EMAIL: 1 },
   signInAsync: mock(() => Promise.resolve({ identityToken: 'apple-id-token' })),
 }));
+mock.module('expo-auth-session/build/QueryParams', () => ({
+  getQueryParams: (url: string) => {
+    const params: Record<string, string> = {};
+    const qs = url.split('?')[1];
+    if (qs) {
+      qs.split('&').forEach((p) => {
+        const [k, v] = p.split('=');
+        params[k] = decodeURIComponent(v ?? '');
+      });
+    }
+    return { params, errorCode: null };
+  },
+}));
+
 
 // Google sign-in mock
 const mockGoogleSignIn = {
@@ -29,7 +43,6 @@ mock.module('@react-native-google-signin/google-signin', () => ({
   GoogleSignin: mockGoogleSignIn,
 }));
 
-// Supabase mock
 const mockSignInWithIdToken = mock(() =>
   Promise.resolve({ data: { user: { id: 'u1' } }, error: null }),
 );
@@ -37,6 +50,9 @@ const mockSignOut = mock(() => Promise.resolve({ error: null }));
 const mockSignInWithOtp = mock(() => Promise.resolve({ data: {}, error: null }));
 const mockVerifyOtp = mock(() =>
   Promise.resolve({ data: { user: { id: 'u1' } }, error: null }),
+);
+const mockSetSession = mock(() =>
+  Promise.resolve({ data: { session: { user: { id: 'u1' } } }, error: null }),
 );
 
 mock.module('@/lib/supabase', () => ({
@@ -46,6 +62,7 @@ mock.module('@/lib/supabase', () => ({
       signOut: mockSignOut,
       signInWithOtp: mockSignInWithOtp,
       verifyOtp: mockVerifyOtp,
+      setSession: mockSetSession,
     },
   },
 }));
@@ -74,6 +91,7 @@ describe('auth', () => {
     mockSignOut.mockClear();
     mockSignInWithOtp.mockClear();
     mockVerifyOtp.mockClear();
+    mockSetSession.mockClear();
     mockGoogleSignIn.configure.mockClear();
     mockGoogleSignIn.hasPlayServices.mockClear();
     mockGoogleSignIn.signIn.mockClear();
@@ -128,7 +146,7 @@ describe('auth', () => {
   });
 
   describe('signInWithOtp', () => {
-    it('calls supabase.auth.signInWithOtp with the given email and creates user', async () => {
+    it('calls supabase.auth.signInWithOtp without emailRedirectTo', async () => {
       await auth.signInWithOtp('test@test.com');
       expect(mockSignInWithOtp).toHaveBeenCalledWith({
         email: 'test@test.com',
@@ -140,6 +158,33 @@ describe('auth', () => {
       const supabaseError = new Error('Rate limit exceeded');
       mockSignInWithOtp.mockResolvedValueOnce({ data: {}, error: supabaseError });
       await expect(auth.signInWithOtp('test@test.com')).rejects.toThrow('Rate limit exceeded');
+    });
+  });
+
+  describe('createSessionFromUrl', () => {
+    it('extracts tokens from URL and creates session', async () => {
+      const session = await auth.createSessionFromUrl(
+        'bujet://auth/callback?access_token=abc&refresh_token=def'
+      );
+      expect(session).toBeDefined();
+      expect(mockSetSession).toHaveBeenCalledWith({
+        access_token: 'abc',
+        refresh_token: 'def',
+      });
+    });
+
+    it('returns null when no access_token in URL', async () => {
+      const session = await auth.createSessionFromUrl('bujet://auth/callback');
+      expect(session).toBeNull();
+      expect(mockSetSession).not.toHaveBeenCalled();
+    });
+
+    it('throws Supabase errors', async () => {
+      const supabaseError = new Error('Invalid tokens');
+      mockSetSession.mockResolvedValueOnce({ data: { session: null }, error: supabaseError });
+      await expect(
+        auth.createSessionFromUrl('bujet://auth/callback?access_token=bad&refresh_token=bad')
+      ).rejects.toThrow('Invalid tokens');
     });
   });
 
