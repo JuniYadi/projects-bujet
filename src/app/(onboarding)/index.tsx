@@ -1,10 +1,9 @@
 import { useState } from 'react';
-import { StyleSheet, Text, TextInput, View, TouchableOpacity, Alert } from 'react-native';
+import { StyleSheet, Text, TextInput, View, TouchableOpacity, Alert, KeyboardAvoidingView, ScrollView, Platform } from 'react-native';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 
 import { Screen } from '@/components/screen';
-import { ThemedView } from '@/components/themed-view';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { SymbolView } from 'expo-symbols';
 import { useTheme } from '@/hooks/use-theme';
@@ -89,132 +88,146 @@ export default function OnboardingScreen() {
 
   return (
     <Screen style={styles.screen}>
-      <View style={styles.hero}>
-        <Image
-          source={require('@/assets/images/logo.png')}
-          style={styles.logoImage}
-          contentFit="contain"
-          accessibilityLabel="Bujet logo"
-        />
-        <Text style={styles.appName}>Bujet</Text>
-        <Text style={styles.tagline}>Family money, minus the drama.</Text>
-      </View>
-
-      <Text style={styles.title}>Catat pengeluaran secepat chat.</Text>
-      <Text style={styles.description}>
-        Ketik apa yang kamu beli dan nominalnya. Bujet akan merapikannya.
-      </Text>
-
-      {/* Feature cards */}
-      <View style={styles.features}>
-        <ThemedView type="surface" style={styles.featureCard}>
-          <Text style={[styles.featureTitle, { color: theme.text }]}>3-second input</Text>
-          <Text style={[styles.featureBody, { color: theme.textSecondary }]}>Ketik & kirim.</Text>
-        </ThemedView>
-        <ThemedView type="surface" style={styles.featureCard}>
-          <Text style={[styles.featureTitle, { color: theme.text }]}>Shared log</Text>
-          <Text style={[styles.featureBody, { color: theme.textSecondary }]}>Semua lihat.</Text>
-        </ThemedView>
-        <ThemedView type="surface" style={styles.featureCard}>
-          <Text style={[styles.featureTitle, { color: theme.text }]}>Private details</Text>
-          <Text style={[styles.featureBody, { color: theme.textSecondary }]}>Catatan terenkripsi.</Text>
-        </ThemedView>
-      </View>
-
-      <View style={styles.buttons}>
-        {/* Magic link — primary action, top */}
-        {step === 'email' ? (
-          <View style={styles.emailSection}>
-            <TextInput
-              style={[styles.emailInput, { color: theme.text, borderColor: theme.border }]}
-              placeholder="Email"
-              placeholderTextColor={theme.textSecondary}
-              keyboardType="email-address"
-              autoCapitalize="none"
-              autoCorrect={false}
-              value={email}
-              onChangeText={setEmail}
-              editable={!sending}
+      <KeyboardAvoidingView
+        style={styles.keyboardView}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      >
+        <ScrollView
+          contentContainerStyle={styles.scrollContent}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <View style={styles.hero}>
+            <Image
+              source={require('@/assets/images/logo.png')}
+              style={styles.logoImage}
+              contentFit="contain"
+              accessibilityLabel="Bujet logo"
             />
-            <TouchableOpacity
-              style={[styles.otpButton, { backgroundColor: theme.primary }]}
-              activeOpacity={0.8}
-              onPress={handleSendOtp}
-              disabled={sending}
-            >
-              <Text style={styles.otpButtonText}>{sending ? 'Mengirim...' : 'Kirim Kode'}</Text>
-            </TouchableOpacity>
+            <Text style={styles.appName}>Bujet</Text>
+            <Text style={styles.tagline}>Family money, minus the drama.</Text>
           </View>
-        ) : (
-          <View style={styles.emailSection}>
-            <Text style={[styles.otpSentText, { color: theme.textSecondary }]}>
-              Kode dikirim ke {email}
-            </Text>
-            <TextInput
-              style={[styles.emailInput, { color: theme.text, borderColor: theme.border }]}
-              placeholder="Kode 6 digit"
-              placeholderTextColor={theme.textSecondary}
-              keyboardType="number-pad"
-              maxLength={6}
-              value={otp}
-              onChangeText={setOtp}
-              editable={!verifying}
-            />
-            <TouchableOpacity
-              style={[styles.otpButton, { backgroundColor: theme.primary }]}
-              activeOpacity={0.8}
-              onPress={handleVerifyOtp}
-              disabled={verifying}
-            >
-              <Text style={styles.otpButtonText}>{verifying ? 'Memverifikasi...' : 'Verifikasi'}</Text>
-            </TouchableOpacity>
-            <TouchableOpacity onPress={() => { setStep('email'); setOtp(''); }}>
-              <Text style={[styles.backLink, { color: theme.primary }]}>Ganti email</Text>
-            </TouchableOpacity>
+
+          <Text style={styles.title}>Catat pengeluaran secepat chat.</Text>
+          <Text style={styles.description}>
+            Ketik apa yang kamu beli dan nominalnya. Bujet akan merapikannya.
+          </Text>
+
+          <View style={styles.pillRow}>
+            <View style={styles.pill}>
+              <Text style={styles.pillText}>⚡ 3-detik</Text>
+            </View>
+            <View style={styles.pill}>
+              <Text style={styles.pillText}>👨‍👩‍👧 Shared</Text>
+            </View>
+            <View style={styles.pill}>
+              <Text style={styles.pillText}>🔒 Privat</Text>
+            </View>
           </View>
-        )}
 
-        {/* Divider */}
-        <View style={styles.divider}>
-          <View style={[styles.dividerLine, { backgroundColor: theme.border }]} />
-          <Text style={[styles.dividerText, { color: theme.textSecondary }]}>atau</Text>
-          <View style={[styles.dividerLine, { backgroundColor: theme.border }]} />
-        </View>
+          <View style={styles.buttons}>
+            {/* Magic link — primary action, top */}
+            {step === 'email' ? (
+              <View style={styles.emailSection}>
+                <TextInput
+                  style={[styles.emailInput, { color: theme.text, borderColor: theme.border }]}
+                  placeholder="Email"
+                  placeholderTextColor={theme.textSecondary}
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  value={email}
+                  onChangeText={setEmail}
+                  editable={!sending}
+                />
+                <TouchableOpacity
+                  style={[styles.otpButton, { backgroundColor: theme.primary }]}
+                  activeOpacity={0.8}
+                  onPress={handleSendOtp}
+                  disabled={sending}
+                >
+                  <Text style={styles.otpButtonText}>{sending ? 'Mengirim...' : 'Kirim Kode'}</Text>
+                </TouchableOpacity>
+              </View>
+            ) : (
+              <View style={styles.emailSection}>
+                <Text style={[styles.otpSentText, { color: theme.textSecondary }]}>
+                  Kode dikirim ke {email}
+                </Text>
+                <TextInput
+                  style={[styles.emailInput, { color: theme.text, borderColor: theme.border }]}
+                  placeholder="Kode 6 digit"
+                  placeholderTextColor={theme.textSecondary}
+                  keyboardType="number-pad"
+                  maxLength={6}
+                  value={otp}
+                  onChangeText={setOtp}
+                  editable={!verifying}
+                />
+                <TouchableOpacity
+                  style={[styles.otpButton, { backgroundColor: theme.primary }]}
+                  activeOpacity={0.8}
+                  onPress={handleVerifyOtp}
+                  disabled={verifying}
+                >
+                  <Text style={styles.otpButtonText}>{verifying ? 'Memverifikasi...' : 'Verifikasi'}</Text>
+                </TouchableOpacity>
+                <TouchableOpacity onPress={() => { setStep('email'); setOtp(''); }}>
+                  <Text style={[styles.backLink, { color: theme.primary }]}>Ganti email</Text>
+                </TouchableOpacity>
+              </View>
+            )}
 
-        {/* Icon-only social buttons — bottom */}
-        <View style={styles.socialRow}>
-          <TouchableOpacity
-            style={[styles.iconButton, styles.appleIconButton]}
-            activeOpacity={0.8}
-            onPress={handleAppleSignIn}
-            accessibilityLabel="Masuk dengan Apple"
-          >
-            <SymbolView
-              name={{ ios: 'apple.logo', android: 'android', web: 'web' }}
-              size={24}
-              tintColor="#fff"
-            />
-          </TouchableOpacity>
+            {/* Divider */}
+            <View style={styles.divider}>
+              <View style={[styles.dividerLine, { backgroundColor: theme.border }]} />
+              <Text style={[styles.dividerText, { color: theme.textSecondary }]}>atau</Text>
+              <View style={[styles.dividerLine, { backgroundColor: theme.border }]} />
+            </View>
 
-          <TouchableOpacity
-            style={[styles.iconButton, styles.googleIconButton]}
-            activeOpacity={0.8}
-            onPress={handleGoogleSignIn}
-            accessibilityLabel="Masuk dengan Google"
-          >
-            <Text style={styles.googleIconText}>G</Text>
-          </TouchableOpacity>
-        </View>
-      </View>
+            {/* Icon-only social buttons — bottom */}
+            <View style={styles.socialRow}>
+              <TouchableOpacity
+                style={[styles.iconButton, styles.appleIconButton]}
+                activeOpacity={0.8}
+                onPress={handleAppleSignIn}
+                accessibilityLabel="Masuk dengan Apple"
+              >
+                <SymbolView
+                  name="apple.logo"
+                  size={24}
+                  tintColor="#fff"
+                  fallback={null}
+                />
+              </TouchableOpacity>
 
+              <TouchableOpacity
+                style={[styles.iconButton, styles.googleIconButton]}
+                activeOpacity={0.8}
+                onPress={handleGoogleSignIn}
+                accessibilityLabel="Masuk dengan Google"
+              >
+                <Text style={styles.googleIconText}>G</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   screen: {
-    justifyContent: 'center',
     paddingHorizontal: Spacing.four,
+  },
+  keyboardView: {
+    flex: 1,
+  },
+  scrollContent: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    paddingVertical: Spacing.four,
   },
   hero: {
     alignItems: 'center',
@@ -248,21 +261,21 @@ const styles = StyleSheet.create({
     lineHeight: 24,
     marginBottom: Spacing.two,
   },
-  features: {
+  pillRow: {
+    flexDirection: 'row',
     gap: Spacing.two,
-    marginBottom: Spacing.two,
+    marginBottom: Spacing.three,
   },
-  featureCard: {
-    padding: Spacing.two,
-    borderRadius: Radius.card,
+  pill: {
+    backgroundColor: Colors.light.backgroundSelected,
+    borderRadius: Radius.button,
+    paddingVertical: Spacing.one,
+    paddingHorizontal: Spacing.two,
   },
-  featureTitle: {
-    fontSize: 14,
-    fontWeight: '600',
-    marginBottom: Spacing.half,
-  },
-  featureBody: {
+  pillText: {
     fontSize: 13,
+    color: Colors.light.text,
+    fontWeight: '600',
   },
   buttons: {
     gap: Spacing.two,
