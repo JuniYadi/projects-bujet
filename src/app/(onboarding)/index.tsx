@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { StyleSheet, Text, TextInput, View, TouchableOpacity, Alert, Platform } from 'react-native';
+import { StyleSheet, Text, TextInput, View, TouchableOpacity, Alert } from 'react-native';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 
@@ -194,13 +194,6 @@ export default function OnboardingScreen() {
         )}
       </View>
 
-      <TouchableOpacity
-        style={[styles.startFreeButton, { backgroundColor: theme.primary }]}
-        activeOpacity={0.8}
-        onPress={Platform.OS === 'ios' ? handleAppleSignIn : handleGoogleSignIn}
-      >
-        <Text style={styles.startFreeText}>Start free</Text>
-      </TouchableOpacity>
     </Screen>
   );
 }
