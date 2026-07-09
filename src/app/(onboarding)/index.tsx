@@ -1,11 +1,11 @@
-import { useState } from 'react';
-import { StyleSheet, Text, TextInput, View, TouchableOpacity, Alert, KeyboardAvoidingView, ScrollView, Platform } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { StyleSheet, Text, TextInput, View, TouchableOpacity, Pressable, Alert, KeyboardAvoidingView, ScrollView, Platform } from 'react-native';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 
 import { Screen } from '@/components/screen';
 import { Colors, Radius, Spacing } from '@/constants/theme';
-import { SymbolView } from 'expo-symbols';
+import { AppleLogo, GoogleLogo } from '@/components/icons';
 import { useTheme } from '@/hooks/use-theme';
 import {
   signInWithApple,
@@ -16,6 +16,52 @@ import {
 } from '@/lib/auth';
 import { hydrateSignedInState } from '@/lib/app-bootstrap';
 
+function OtpBoxInput({
+  value,
+  onChange,
+  disabled,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  disabled: boolean;
+}) {
+  const inputRef = useRef<TextInput>(null);
+  const boxes = Array.from({ length: 6 });
+
+  return (
+    <Pressable onPress={() => inputRef.current?.focus()} style={styles.otpBoxRow}>
+      {/* Hidden real input — positioned absolutely, off-screen */}
+      <TextInput
+        ref={inputRef}
+        value={value}
+        onChangeText={(t) => onChange(t.replace(/\D/g, '').slice(0, 6))}
+        keyboardType="number-pad"
+        maxLength={6}
+        caretHidden
+        style={styles.otpHiddenInput}
+        editable={!disabled}
+        autoFocus
+      />
+      {boxes.map((_, i) => {
+        const char = value[i] ?? '';
+        const isFocused = value.length === i;
+        return (
+          <View
+            key={i}
+            style={[
+              styles.otpBox,
+              isFocused && styles.otpBoxFocused,
+              char ? styles.otpBoxFilled : null,
+            ]}
+          >
+            <Text style={styles.otpBoxChar}>{char}</Text>
+          </View>
+        );
+      })}
+    </Pressable>
+  );
+}
+
 export default function OnboardingScreen() {
   const theme = useTheme();
   const { next } = useLocalSearchParams<{ next?: string }>();
@@ -24,6 +70,13 @@ export default function OnboardingScreen() {
   const [step, setStep] = useState<'email' | 'otp'>('email');
   const [sending, setSending] = useState(false);
   const [verifying, setVerifying] = useState(false);
+
+  // Auto-submit when 6 digits entered
+  useEffect(() => {
+    if (otp.length === 6 && step === 'otp' && !verifying) {
+      handleVerifyOtp();
+    }
+  }, [otp]);
 
   async function handleAppleSignIn() {
     try {
@@ -156,16 +209,7 @@ export default function OnboardingScreen() {
                 <Text style={[styles.otpSentText, { color: theme.textSecondary }]}>
                   Kode dikirim ke {email}
                 </Text>
-                <TextInput
-                  style={[styles.emailInput, { color: theme.text, borderColor: theme.border }]}
-                  placeholder="Kode 6 digit"
-                  placeholderTextColor={theme.textSecondary}
-                  keyboardType="number-pad"
-                  maxLength={6}
-                  value={otp}
-                  onChangeText={setOtp}
-                  editable={!verifying}
-                />
+                <OtpBoxInput value={otp} onChange={setOtp} disabled={verifying} />
                 <TouchableOpacity
                   style={[styles.otpButton, { backgroundColor: theme.primary }]}
                   activeOpacity={0.8}
@@ -195,12 +239,7 @@ export default function OnboardingScreen() {
                 onPress={handleAppleSignIn}
                 accessibilityLabel="Masuk dengan Apple"
               >
-                <SymbolView
-                  name="apple.logo"
-                  size={24}
-                  tintColor="#fff"
-                  fallback={null}
-                />
+                <AppleLogo size={24} />
               </TouchableOpacity>
 
               <TouchableOpacity
@@ -209,7 +248,7 @@ export default function OnboardingScreen() {
                 onPress={handleGoogleSignIn}
                 accessibilityLabel="Masuk dengan Google"
               >
-                <Text style={styles.googleIconText}>G</Text>
+                <GoogleLogo size={24} />
               </TouchableOpacity>
             </View>
           </View>
@@ -310,11 +349,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#ddd',
   },
-  googleIconText: {
-    color: '#4285F4',
-    fontSize: 22,
-    fontWeight: '700',
-  },
   divider: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -360,5 +394,38 @@ const styles = StyleSheet.create({
     fontSize: 14,
     textAlign: 'center',
     fontWeight: '600',
+  },
+  otpBoxRow: {
+    flexDirection: 'row',
+    gap: 10,
+    justifyContent: 'center',
+  },
+  otpHiddenInput: {
+    position: 'absolute',
+    width: 1,
+    height: 1,
+    opacity: 0,
+  },
+  otpBox: {
+    width: 46,
+    height: 56,
+    borderRadius: 12,
+    borderWidth: 2,
+    borderColor: Colors.light.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#FFFFFF',
+  },
+  otpBoxFocused: {
+    borderColor: Colors.light.primary,
+  },
+  otpBoxFilled: {
+    borderColor: Colors.light.primary,
+    backgroundColor: Colors.light.backgroundSelected,
+  },
+  otpBoxChar: {
+    fontSize: 24,
+    fontWeight: '700',
+    color: Colors.light.text,
   },
 });
