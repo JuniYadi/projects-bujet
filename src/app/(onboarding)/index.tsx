@@ -1,21 +1,19 @@
 import { StyleSheet, Text, View, TouchableOpacity, Alert } from 'react-native';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 
 import { Screen } from '@/components/screen';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { signInWithApple, signInWithGoogle, AuthProviderUnavailableError } from '@/lib/auth';
-import { getOrCreateDeviceKey } from '@/lib/device-keys';
-import { useAppStore } from '@/stores/app-store';
+import { hydrateSignedInState } from '@/lib/app-bootstrap';
 
 export default function OnboardingScreen() {
-  const setCurrentUser = useAppStore((s) => s.setCurrentUser);
+  const { next } = useLocalSearchParams<{ next?: string }>();
 
   async function handleAppleSignIn() {
     try {
       const user = await signInWithApple();
-      setCurrentUser({ id: user.id, name: user.user_metadata?.full_name ?? user.email ?? 'Pengguna', email: user.email });
-      await getOrCreateDeviceKey(user.id);
-      router.replace('/(onboarding)/privacy');
+      await hydrateSignedInState(user);
+      router.replace(next ?? '/(onboarding)/privacy');
     } catch (e) {
       if (e instanceof AuthProviderUnavailableError) {
         Alert.alert('Info', e.message);
@@ -28,9 +26,8 @@ export default function OnboardingScreen() {
   async function handleGoogleSignIn() {
     try {
       const user = await signInWithGoogle();
-      setCurrentUser({ id: user.id, name: user.user_metadata?.full_name ?? user.email ?? 'Pengguna', email: user.email });
-      await getOrCreateDeviceKey(user.id);
-      router.replace('/(onboarding)/privacy');
+      await hydrateSignedInState(user);
+      router.replace(next ?? '/(onboarding)/privacy');
     } catch (e) {
       if (e instanceof AuthProviderUnavailableError) {
         Alert.alert('Info', e.message);

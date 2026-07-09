@@ -1,4 +1,5 @@
 import 'react-native-get-random-values';
+import { useEffect } from 'react';
 import { Stack } from 'expo-router/stack';
 import { StatusBar } from 'expo-status-bar';
 import { useColorScheme } from 'react-native';
@@ -6,9 +7,18 @@ import { PostHogProvider } from 'posthog-react-native';
 
 import { Colors } from '@/constants/theme';
 import { getPostHogClient } from '@/lib/analytics';
-
+import { useAppStore } from '@/stores/app-store';
+import { startExpenseSync } from '@/modules/expenses/expense-service';
 export default function RootLayout() {
   const scheme = useColorScheme();
+  const currentUser = useAppStore((s) => s.currentUser);
+
+  useEffect(() => {
+    if (currentUser) {
+      const cleanup = startExpenseSync();
+      return cleanup;
+    }
+  }, [currentUser?.id]);
   const colorScheme = scheme === 'dark' ? 'dark' : 'light';
   const colors = Colors[colorScheme];
   const client = getPostHogClient();

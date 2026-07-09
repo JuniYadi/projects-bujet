@@ -7,16 +7,16 @@ import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useAppStore } from '@/stores/app-store';
 import { signOut } from '@/lib/auth';
+import { clearSignedInState } from '@/lib/app-bootstrap';
 
 export default function SettingsScreen() {
   const theme = useTheme();
   const currentUser = useAppStore((s) => s.currentUser);
-  const setCurrentUser = useAppStore((s) => s.setCurrentUser);
 
   async function handleSignOut() {
     try {
       await signOut();
-      setCurrentUser(null);
+      clearSignedInState();
       router.replace('/(onboarding)');
     } catch {
       Alert.alert('Error', 'Gagal keluar.');
