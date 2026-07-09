@@ -11,6 +11,7 @@ import {
 import { useAppStore } from '@/stores/app-store';
 import { useSessionStore } from '@/stores/session-store';
 import { enqueueExpense, loadQueue, removeQueuedExpense } from './expense-queue';
+import { loadFamilyKey } from '@/modules/family/family-service';
 import type { Expense, Category } from '@/types';
 import type { QueuedExpense } from './expense-queue';
 
@@ -38,6 +39,9 @@ export async function saveExpense(input: {
   createdAt?: Date;
 }): Promise<Expense> {
   const { currentUser, family, addExpense } = useAppStore.getState();
+  if (!currentUser) {
+    throw new Error('Not authenticated');
+  }
   const now = input.createdAt ?? new Date();
 
   const expense: Expense = {
@@ -94,6 +98,15 @@ async function resolveEncryptionKey(
   if (familyId) {
     const { familyKey } = useSessionStore.getState();
     if (familyKey) return familyKey;
+
+    // Try to load family key
+    const loadedKey = await loadFamilyKey(familyId);
+    if (loadedKey) {
+      useSessionStore.getState().setFamilyKey(loadedKey);
+      return loadedKey;
+    }
+
+    throw new Error('Kunci keluarga belum tersedia di perangkat ini.');
   }
 
   // Solo key
@@ -171,19 +184,21 @@ export async function fetchExpenses(
 
   const { familyKey } = useSessionStore.getState();
   const userId = currentUser.id;
+  const displayName = currentUser.name;
 
   let query = supabase
     .from('expenses')
     .select(
       'id, client_id, family_id, user_id, amount, category, created_day, created_at, encrypted_item_data',
     )
-    .eq('user_id', userId)
     .order('created_at', { ascending: false });
 
   if (family?.id) {
+    // Family mode: show all family members' expenses, no user_id filter
     query = query.eq('family_id', family.id);
   } else {
-    query = query.is('family_id', null);
+    // Solo mode: only this user's expenses
+    query = query.is('family_id', null).eq('user_id', userId);
   }
 
   if (range?.startDay && range?.endDay) {
@@ -241,11 +256,12 @@ export async function fetchExpenses(
         item = '(Tidak bisa dibuka)';
       }
 
+      const rowUserId = row.user_id as string;
       return {
         id: (row.client_id as string) ?? (row.id as string),
         familyId: (row.family_id as string | null) ?? null,
-        userId: row.user_id as string,
-        memberName: '',
+        userId: rowUserId,
+        memberName: rowUserId === userId ? displayName : 'Anggota',
         item,
         rawInput,
         note,
