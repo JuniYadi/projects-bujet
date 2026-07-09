@@ -34,12 +34,18 @@ const mockSignInWithIdToken = mock(() =>
   Promise.resolve({ data: { user: { id: 'u1' } }, error: null }),
 );
 const mockSignOut = mock(() => Promise.resolve({ error: null }));
+const mockSignInWithOtp = mock(() => Promise.resolve({ data: {}, error: null }));
+const mockVerifyOtp = mock(() =>
+  Promise.resolve({ data: { user: { id: 'u1' } }, error: null }),
+);
 
 mock.module('@/lib/supabase', () => ({
   supabase: {
     auth: {
       signInWithIdToken: mockSignInWithIdToken,
       signOut: mockSignOut,
+      signInWithOtp: mockSignInWithOtp,
+      verifyOtp: mockVerifyOtp,
     },
   },
 }));
@@ -66,11 +72,12 @@ describe('auth', () => {
     clearGoogleWebClientId();
     mockSignInWithIdToken.mockClear();
     mockSignOut.mockClear();
+    mockSignInWithOtp.mockClear();
+    mockVerifyOtp.mockClear();
     mockGoogleSignIn.configure.mockClear();
     mockGoogleSignIn.hasPlayServices.mockClear();
     mockGoogleSignIn.signIn.mockClear();
 
-    // Dynamic import after mocks are registered
     auth = await import('@/lib/auth');
   });
 
@@ -88,7 +95,6 @@ describe('auth', () => {
 
     it('passes a successful idToken to supabase.auth.signInWithIdToken', async () => {
       setGoogleWebClientId('real-client-id.apps.googleusercontent.com');
-
       const user = await auth.signInWithGoogle();
       expect(user).toBeDefined();
       expect(mockSignInWithIdToken).toHaveBeenCalledWith({
@@ -99,12 +105,9 @@ describe('auth', () => {
 
     it('throws AuthProviderUnavailableError when Google sign-in is cancelled', async () => {
       setGoogleWebClientId('real-client-id.apps.googleusercontent.com');
-
-      // Use mockImplementation per test so both assertions work
       mockGoogleSignIn.signIn.mockImplementation(() =>
         Promise.resolve({ type: 'cancelled' as const }),
       );
-
       await expect(auth.signInWithGoogle()).rejects.toThrow(auth.AuthProviderUnavailableError);
       await expect(auth.signInWithGoogle()).rejects.toThrow('Google sign-in was cancelled.');
     });
@@ -121,6 +124,48 @@ describe('auth', () => {
       const supabaseError = new Error('Network error');
       mockSignOut.mockResolvedValueOnce({ error: supabaseError });
       await expect(auth.signOut()).rejects.toThrow('Network error');
+    });
+  });
+
+  describe('signInWithOtp', () => {
+    it('calls supabase.auth.signInWithOtp with the given email and creates user', async () => {
+      await auth.signInWithOtp('test@test.com');
+      expect(mockSignInWithOtp).toHaveBeenCalledWith({
+        email: 'test@test.com',
+        options: { shouldCreateUser: true },
+      });
+    });
+
+    it('throws Supabase errors', async () => {
+      const supabaseError = new Error('Rate limit exceeded');
+      mockSignInWithOtp.mockResolvedValueOnce({ data: {}, error: supabaseError });
+      await expect(auth.signInWithOtp('test@test.com')).rejects.toThrow('Rate limit exceeded');
+    });
+  });
+
+  describe('verifyOtp', () => {
+    it('calls supabase.auth.verifyOtp and returns the user', async () => {
+      const user = await auth.verifyOtp('test@test.com', '123456');
+      expect(user).toBeDefined();
+      expect(user.id).toBe('u1');
+      expect(mockVerifyOtp).toHaveBeenCalledWith({
+        email: 'test@test.com',
+        token: '123456',
+        type: 'email',
+      });
+    });
+
+    it('throws when no user is returned', async () => {
+      mockVerifyOtp.mockResolvedValueOnce({ data: { user: null }, error: null });
+      await expect(auth.verifyOtp('test@test.com', '123456')).rejects.toThrow(
+        'No user returned from OTP verification',
+      );
+    });
+
+    it('throws Supabase errors', async () => {
+      const supabaseError = new Error('Invalid token');
+      mockVerifyOtp.mockResolvedValueOnce({ data: {}, error: supabaseError });
+      await expect(auth.verifyOtp('test@test.com', '123456')).rejects.toThrow('Invalid token');
     });
   });
 });
