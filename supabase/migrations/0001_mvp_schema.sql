@@ -35,14 +35,6 @@ CREATE POLICY "Owners manage their family"
   USING (owner_id = auth.uid())
   WITH CHECK (owner_id = auth.uid());
 
-CREATE POLICY "Members can read family"
-  ON families
-  FOR SELECT
-  USING (
-    id IN (
-      SELECT family_id FROM family_members WHERE user_id = auth.uid()
-    )
-  );
 
 -- 3. Family members
 CREATE TABLE IF NOT EXISTS family_members (
@@ -74,6 +66,15 @@ CREATE POLICY "Members can read members"
   FOR SELECT
   USING (
     family_id IN (
+      SELECT family_id FROM family_members WHERE user_id = auth.uid()
+    )
+  );
+
+CREATE POLICY "Members can read family"
+  ON families
+  FOR SELECT
+  USING (
+    id IN (
       SELECT family_id FROM family_members WHERE user_id = auth.uid()
     )
   );
