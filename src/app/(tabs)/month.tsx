@@ -7,117 +7,80 @@ import { CategoryRow } from '@/components/category-row';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useAppStore } from '@/stores/app-store';
+import { summarizeMonth } from '@/lib/reporting';
 import { CATEGORY_LABELS } from '@/lib/categories';
-import type { Category } from '@/types';
 
-type CategoryTotal = { category: Category; total: number; percentage: number };
+const MONTH_NAMES = [
+  'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
+  'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des',
+];
 
 export default function MonthScreen() {
   const theme = useTheme();
   const expenses = useAppStore((s) => s.expenses);
 
-  const { monthTotal, categories, weekly, topCategory, topThree } = useMemo(() => {
-    const now = new Date();
-    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
-    const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59);
+  const { monthTotal, categories, weekly, topCategory, topThree } = useMemo(
+    () => summarizeMonth(expenses, new Date()),
+    [expenses],
+  );
 
-    const monthExpenses = expenses.filter((e) => {
-      const d = new Date(e.createdDay);
-      return d >= monthStart && d <= monthEnd;
-    });
-
-    const monthTotal = monthExpenses.reduce((sum, e) => sum + e.amount, 0);
-
-    const catMap = new Map<Category, number>();
-    for (const e of monthExpenses) {
-      catMap.set(e.category, (catMap.get(e.category) ?? 0) + e.amount);
-    }
-    const categories: CategoryTotal[] = Array.from(catMap.entries())
-      .map(([category, total]) => ({
-        category,
-        total,
-        percentage: monthTotal > 0 ? Math.round((total / monthTotal) * 100) : 0,
-      }))
-      .sort((a, b) => b.total - a.total);
-
-    const topCategory = categories[0] ?? null;
-    const topThree = categories.slice(0, 3);
-
-    // Weekly breakdown
-    function startOfIsoWeek(date: Date): Date {
-      const d = new Date(date);
-      const day = d.getDay();
-      const diff = (day === 0 ? 6 : day - 1);
-      d.setDate(d.getDate() - diff);
-      d.setHours(0, 0, 0, 0);
-      return d;
-    }
-
-    const weekMap = new Map<string, number>();
-    for (const e of monthExpenses) {
-      const wk = getDayKey(startOfIsoWeek(new Date(e.createdDay)));
-      weekMap.set(wk, (weekMap.get(wk) ?? 0) + e.amount);
-    }
-    const weekly = Array.from(weekMap.entries())
-      .map(([weekStart, total]) => ({ weekStart, total }))
-      .sort((a, b) => a.weekStart.localeCompare(b.weekStart));
-
-    return { monthTotal, categories, weekly, topCategory, topThree };
-  }, [expenses]);
+  const now = new Date();
+  const monthName = MONTH_NAMES[now.getMonth()];
+  const topCatLabel = topCategory ? CATEGORY_LABELS[topCategory.category] : null;
 
   return (
     <Screen>
       <View style={styles.header}>
-        <Text style={[styles.title, { color: theme.text }]}>Bulan ini</Text>
+        <Text style={[styles.title, { color: theme.text }]}>This month</Text>
+        <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
+          Kemana uang kita bulan ini?
+        </Text>
       </View>
 
-      <TotalCard label="Total Bulan Ini" total={monthTotal} />
+      <TotalCard label={`Total ${monthName}`} total={monthTotal} />
 
+      {/* Top category card */}
       {topCategory && (
-        <Text style={[styles.topSentence, { color: theme.text }]}>
-          {CATEGORY_LABELS[topCategory.category]}: {topCategory.percentage}% bulan ini
-        </Text>
+        <View style={styles.topSentence}>
+          <Text style={[styles.topCatText, { color: theme.text }]}>
+            Paling banyak untuk{' '}
+            <Text style={{ fontWeight: '700' }}>{topCatLabel}</Text>
+          </Text>
+          <Text style={[styles.topCatSub, { color: theme.textSecondary }]}>
+            {topCategory.percentage.toFixed(0)}% pengeluaran
+          </Text>
+        </View>
       )}
 
-      {topThree.length > 0 && (
-        <>
-          <Text style={[styles.sectionTitle, { color: theme.text }]}>Uang lari kemana?</Text>
-          {topThree.map((c) => (
-            <CategoryRow key={c.category} category={c.category} total={c.total} percentage={c.percentage} />
-          ))}
-        </>
-      )}
+      {/* Weekly breakdown */}
+      <Text style={[styles.sectionTitle, { color: theme.text }]}>
+        Per Minggu
+      </Text>
+      {weekly.map((w) => (
+        <View key={w.weekStart} style={styles.weekRow}>
+          <Text style={[styles.weekLabel, { color: theme.text }]}>
+            Minggu {new Date(w.weekStart + 'T00:00:00').getDate()}
+          </Text>
+          <Text style={[styles.weekTotal, { color: theme.primary }]}>
+            Rp {w.total.toLocaleString('id-ID')}
+          </Text>
+        </View>
+      ))}
 
-      {categories.length > 0 && (
-        <>
-          <Text style={[styles.sectionTitle, { color: theme.text }]}>Semua Kategori</Text>
-          {categories.map((c) => (
-            <CategoryRow key={c.category} category={c.category} total={c.total} percentage={c.percentage} />
-          ))}
-        </>
-      )}
-
-      {weekly.length > 0 && (
-        <>
-          <Text style={[styles.sectionTitle, { color: theme.text }]}>Per Minggu</Text>
-          {weekly.map((w) => (
-            <View key={w.weekStart} style={styles.weekRow}>
-              <Text style={[styles.weekLabel, { color: theme.textSecondary }]}>
-                Mulai {w.weekStart}
-              </Text>
-              <Text style={[styles.weekTotal, { color: theme.text }]}>
-                Rp {w.total.toLocaleString('id-ID')}
-              </Text>
-            </View>
-          ))}
-        </>
-      )}
+      {/* Category mix card */}
+      <Text style={[styles.sectionTitle, { color: theme.text }]}>
+        Campuran Kategori
+      </Text>
+      {categories.map((cat) => (
+        <CategoryRow
+          key={cat.category}
+          category={cat.category}
+          total={cat.total}
+          percentage={cat.percentage}
+        />
+      ))}
     </Screen>
   );
-}
-
-function getDayKey(date: Date): string {
-  return date.toISOString().slice(0, 10);
 }
 
 const styles = StyleSheet.create({
@@ -128,28 +91,39 @@ const styles = StyleSheet.create({
     fontSize: 28,
     fontWeight: '700',
   },
+  subtitle: {
+    fontSize: 15,
+    marginTop: Spacing.half,
+  },
   topSentence: {
-    fontSize: 18,
-    fontWeight: '600',
+    marginTop: Spacing.two,
     marginBottom: Spacing.three,
-    textAlign: 'center',
+  },
+  topCatText: {
+    fontSize: 20,
+    lineHeight: 28,
+  },
+  topCatSub: {
+    fontSize: 15,
+    marginTop: Spacing.half,
   },
   sectionTitle: {
     fontSize: 18,
     fontWeight: '600',
+    marginTop: Spacing.four,
     marginBottom: Spacing.two,
-    marginTop: Spacing.three,
   },
   weekRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    paddingVertical: Spacing.two,
+    alignItems: 'center',
+    paddingVertical: Spacing.one,
   },
   weekLabel: {
-    fontSize: 14,
+    fontSize: 15,
   },
   weekTotal: {
-    fontSize: 14,
-    fontWeight: '700',
+    fontSize: 15,
+    fontWeight: '600',
   },
 });
