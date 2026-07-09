@@ -8,7 +8,25 @@ import {
 } from '@/lib/crypto';
 import { useSessionStore } from '@/stores/session-store';
 import { useAppStore } from '@/stores/app-store';
-import type { Family } from '@/types';
+import type { Family, FamilyMember, JoinRequest } from '@/types';
+
+function mapDbFamily(row: Record<string, unknown>): Family {
+  return {
+    id: row.id as string,
+    name: row.name as string,
+    ownerId: row.owner_id as string,
+    createdAt: row.created_at as string,
+  };
+}
+
+function mapDbMember(row: Record<string, unknown>, currentUserId: string, currentUserName: string): FamilyMember {
+  return {
+    userId: row.user_id as string,
+    name: (row.user_id as string) === currentUserId ? currentUserName : 'Anggota',
+    role: row.role as 'owner' | 'member',
+    deviceName: row.device_name as string | undefined,
+  };
+}
 
 export async function createFamily(name: string): Promise<Family> {
   const trimmed = name.trim();
@@ -72,13 +90,16 @@ export async function createFamily(name: string): Promise<Family> {
       });
     if (shareError) throw shareError;
 
+    const mappedFamily = mapDbFamily(family);
+    const displayName = user.user_metadata?.full_name ?? user.user_metadata?.name ?? user.email ?? 'Pemilik';
+
     useSessionStore.getState().setFamilyKey(familyKey);
-    useAppStore.getState().setFamily(family);
+    useAppStore.getState().setFamily(mappedFamily);
     useAppStore.getState().setMembers([
-      { userId: user.id, name: user.user_metadata?.full_name ?? 'Pemilik', role: 'owner' },
+      { userId: user.id, name: displayName, role: 'owner' },
     ]);
 
-    return family;
+    return mappedFamily;
   } catch (err) {
     await supabase.from('families').delete().eq('id', family.id);
     throw err;
@@ -152,19 +173,12 @@ export async function approveJoinRequest(requestId: string): Promise<void> {
       .maybeSingle();
 
     if (!ownerShare) throw new Error('Kunci keluarga belum tersedia di perangkat ini.');
-
     const privateKey = await getDevicePrivateKey(user.id);
     if (!privateKey) throw new Error('Kunci keluarga belum tersedia di perangkat ini.');
 
-    const { data: ownerDevice } = await supabase
-      .from('device_keys')
-      .select('public_key')
-      .eq('user_id', user.id)
-      .maybeSingle();
+    const ownerDeviceKey = await getOrCreateDeviceKey(user.id);
 
-    if (!ownerDevice) throw new Error('Owner device key not found');
-
-    const sharedSecret = deriveSharedSecret(privateKey, ownerDevice.public_key);
+    const sharedSecret = deriveSharedSecret(privateKey, ownerDeviceKey.publicKey);
     const keyB64 = decryptWithAES256GCM(
       ownerShare.encrypted_family_key as { nonce: string; ciphertext: string; tag: string },
       sharedSecret,
@@ -250,16 +264,9 @@ export async function loadFamilyKey(familyId: string): Promise<Uint8Array | null
 
   if (!share) return null;
 
-  const { data: deviceKey } = await supabase
-    .from('device_keys')
-    .select('public_key')
-    .eq('user_id', user.id)
-    .maybeSingle();
-
-  if (!deviceKey) return null;
-
   try {
-    const sharedSecret = deriveSharedSecret(privateKey, deviceKey.public_key);
+    const ownerDeviceKey = await getOrCreateDeviceKey(user.id);
+    const sharedSecret = deriveSharedSecret(privateKey, ownerDeviceKey.publicKey);
     const keyB64 = decryptWithAES256GCM(
       share.encrypted_family_key as { nonce: string; ciphertext: string; tag: string },
       sharedSecret,
@@ -268,4 +275,87 @@ export async function loadFamilyKey(familyId: string): Promise<Uint8Array | null
   } catch {
     return null;
   }
+}
+
+export async function loadCurrentFamily(): Promise<{
+  family: Family | null;
+  members: FamilyMember[];
+  familyKey: Uint8Array | null;
+}> {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { family: null, members: [], familyKey: null };
+
+  const displayName = user.user_metadata?.full_name ?? user.user_metadata?.name ?? user.email ?? 'Pengguna';
+
+  // Find current user's first family membership
+  const { data: memberRow } = await supabase
+    .from('family_members')
+    .select('family_id, role')
+    .eq('user_id', user.id)
+    .maybeSingle();
+
+  if (!memberRow) return { family: null, members: [], familyKey: null };
+
+  // Load the family
+  const { data: familyRow } = await supabase
+    .from('families')
+    .select('*')
+    .eq('id', memberRow.family_id)
+    .single();
+
+  if (!familyRow) return { family: null, members: [], familyKey: null };
+
+  const family = mapDbFamily(familyRow);
+
+  // Load all members
+  const { data: memberRows } = await supabase
+    .from('family_members')
+    .select('*')
+    .eq('family_id', family.id);
+
+  const members: FamilyMember[] = (memberRows ?? []).map((row: Record<string, unknown>) =>
+    mapDbMember(row, user.id, displayName),
+  );
+
+  // Load family key
+  const familyKey = await loadFamilyKey(family.id);
+
+  return { family, members, familyKey };
+}
+
+export async function loadPendingJoinRequests(familyId: string): Promise<JoinRequest[]> {
+  const { data: requests } = await supabase
+    .from('family_join_requests')
+    .select('*')
+    .eq('family_id', familyId)
+    .eq('status', 'pending');
+
+  if (!requests) return [];
+
+  const result: JoinRequest[] = [];
+  for (const row of requests) {
+    let deviceName: string | null = null;
+    if (row.device_key_id) {
+      const { data: device } = await supabase
+        .from('device_keys')
+        .select('device_name')
+        .eq('id', row.device_key_id)
+        .maybeSingle();
+      if (device) {
+        deviceName = device.device_name as string;
+      }
+    }
+
+    result.push({
+      id: row.id as string,
+      familyId: row.family_id as string,
+      userId: row.user_id as string,
+      deviceKeyId: row.device_key_id as string | null,
+      status: row.status as 'pending' | 'approved' | 'rejected',
+      createdAt: row.created_at as string,
+      deviceName,
+    });
+  }
+
+  return result;
 }

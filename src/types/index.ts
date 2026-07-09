@@ -40,3 +40,13 @@ export type CurrentUser = {
   name: string;
   email?: string | null;
 };
+
+export type JoinRequest = {
+  id: string;
+  familyId: string;
+  userId: string;
+  deviceKeyId: string | null;
+  status: JoinRequestStatus;
+  createdAt: string;
+  deviceName?: string | null;
+};
