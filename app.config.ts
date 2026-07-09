@@ -9,15 +9,14 @@ export default {
     userInterfaceStyle: 'automatic',
     ios: {
       bundleIdentifier: 'app.bujet',
-      icon: './assets/expo.icon',
+      icon: './assets/images/icon.png',
       usesAppleSignIn: true,
     },
     android: {
       package: 'app.bujet',
       adaptiveIcon: {
-        backgroundColor: '#E6F4FE',
-        foregroundImage: './assets/images/android-icon-foreground.png',
-        backgroundImage: './assets/images/android-icon-background.png',
+        backgroundColor: '#FF5F65',
+        foregroundImage: './assets/images/logo.png',
         monochromeImage: './assets/images/android-icon-monochrome.png',
       },
       predictiveBackGestureEnabled: false,
@@ -31,9 +30,9 @@ export default {
       [
         'expo-splash-screen',
         {
-          backgroundColor: '#208AEF',
-          image: './assets/images/splash-icon.png',
-          imageWidth: 76,
+          backgroundColor: '#FFF8F3',
+          image: './assets/images/logo.png',
+          imageWidth: 120,
         },
       ],
       [

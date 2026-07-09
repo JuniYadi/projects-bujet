@@ -1,4 +1,5 @@
 import { StyleSheet, Text, View, TouchableOpacity, Alert, Platform } from 'react-native';
+import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 
 import { Screen } from '@/components/screen';
@@ -43,7 +44,12 @@ export default function OnboardingScreen() {
   return (
     <Screen style={styles.screen}>
       <View style={styles.hero}>
-        <Text style={styles.logo}>Bujet</Text>
+        <Image
+          source={require('@/assets/images/logo.png')}
+          style={styles.logoImage}
+          contentFit="contain"
+          accessibilityLabel="Bujet logo"
+        />
         <Text style={styles.tagline}>Family money, minus the drama.</Text>
       </View>
 
@@ -106,10 +112,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: Spacing.five,
   },
-  logo: {
-    fontSize: 36,
-    fontWeight: '800',
-    color: Colors.light.primary,
+  logoImage: {
+    width: 112,
+    height: 112,
+    marginBottom: Spacing.two,
   },
   tagline: {
     fontSize: 15,
