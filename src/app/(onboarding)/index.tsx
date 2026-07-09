@@ -1,4 +1,5 @@
-import { StyleSheet, Text, View, TouchableOpacity, Alert, Platform } from 'react-native';
+import { useState } from 'react';
+import { StyleSheet, Text, TextInput, View, TouchableOpacity, Alert, Platform } from 'react-native';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 
@@ -6,12 +7,23 @@ import { Screen } from '@/components/screen';
 import { ThemedView } from '@/components/themed-view';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { signInWithApple, signInWithGoogle, AuthProviderUnavailableError } from '@/lib/auth';
+import {
+  signInWithApple,
+  signInWithGoogle,
+  signInWithOtp,
+  verifyOtp,
+  AuthProviderUnavailableError,
+} from '@/lib/auth';
 import { hydrateSignedInState } from '@/lib/app-bootstrap';
 
 export default function OnboardingScreen() {
   const theme = useTheme();
   const { next } = useLocalSearchParams<{ next?: string }>();
+  const [email, setEmail] = useState('');
+  const [otp, setOtp] = useState('');
+  const [step, setStep] = useState<'email' | 'otp'>('email');
+  const [sending, setSending] = useState(false);
+  const [verifying, setVerifying] = useState(false);
 
   async function handleAppleSignIn() {
     try {
@@ -38,6 +50,39 @@ export default function OnboardingScreen() {
       } else {
         Alert.alert('Error', 'Gagal masuk dengan Google.');
       }
+    }
+  }
+
+  async function handleSendOtp() {
+    if (!email.trim()) {
+      Alert.alert('Info', 'Masukkan alamat email.');
+      return;
+    }
+    setSending(true);
+    try {
+      await signInWithOtp(email.trim());
+      setStep('otp');
+    } catch (e) {
+      Alert.alert('Error', 'Gagal mengirim kode. Coba lagi.');
+    } finally {
+      setSending(false);
+    }
+  }
+
+  async function handleVerifyOtp() {
+    if (!otp.trim()) {
+      Alert.alert('Info', 'Masukkan kode yang dikirim ke email.');
+      return;
+    }
+    setVerifying(true);
+    try {
+      const user = await verifyOtp(email.trim(), otp.trim());
+      await hydrateSignedInState(user);
+      router.replace((next ?? '/(onboarding)/privacy') as any);
+    } catch (e) {
+      Alert.alert('Error', 'Kode tidak valid. Coba lagi.');
+    } finally {
+      setVerifying(false);
     }
   }
 
@@ -90,6 +135,63 @@ export default function OnboardingScreen() {
         >
           <Text style={styles.googleButtonText}>Continue with Google</Text>
         </TouchableOpacity>
+
+        <View style={styles.divider}>
+          <View style={[styles.dividerLine, { backgroundColor: theme.border }]} />
+          <Text style={[styles.dividerText, { color: theme.textSecondary }]}>atau</Text>
+          <View style={[styles.dividerLine, { backgroundColor: theme.border }]} />
+        </View>
+
+        {step === 'email' ? (
+          <View style={styles.emailSection}>
+            <TextInput
+              style={[styles.emailInput, { color: theme.text, borderColor: theme.border }]}
+              placeholder="Email"
+              placeholderTextColor={theme.textSecondary}
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoCorrect={false}
+              value={email}
+              onChangeText={setEmail}
+              editable={!sending}
+            />
+            <TouchableOpacity
+              style={[styles.otpButton, { backgroundColor: theme.primary }]}
+              activeOpacity={0.8}
+              onPress={handleSendOtp}
+              disabled={sending}
+            >
+              <Text style={styles.otpButtonText}>{sending ? 'Mengirim...' : 'Kirim Kode'}</Text>
+            </TouchableOpacity>
+          </View>
+        ) : (
+          <View style={styles.emailSection}>
+            <Text style={[styles.otpSentText, { color: theme.textSecondary }]}>
+              Kode dikirim ke {email}
+            </Text>
+            <TextInput
+              style={[styles.emailInput, { color: theme.text, borderColor: theme.border }]}
+              placeholder="Kode 6 digit"
+              placeholderTextColor={theme.textSecondary}
+              keyboardType="number-pad"
+              maxLength={6}
+              value={otp}
+              onChangeText={setOtp}
+              editable={!verifying}
+            />
+            <TouchableOpacity
+              style={[styles.otpButton, { backgroundColor: theme.primary }]}
+              activeOpacity={0.8}
+              onPress={handleVerifyOtp}
+              disabled={verifying}
+            >
+              <Text style={styles.otpButtonText}>{verifying ? 'Memverifikasi...' : 'Verifikasi'}</Text>
+            </TouchableOpacity>
+            <TouchableOpacity onPress={() => { setStep('email'); setOtp(''); }}>
+              <Text style={[styles.backLink, { color: theme.primary }]}>Ganti email</Text>
+            </TouchableOpacity>
+          </View>
+        )}
       </View>
 
       <TouchableOpacity
@@ -176,6 +278,51 @@ const styles = StyleSheet.create({
   googleButtonText: {
     color: '#333',
     fontSize: 17,
+    fontWeight: '600',
+  },
+  divider: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginVertical: Spacing.two,
+  },
+  dividerLine: {
+    flex: 1,
+    height: 1,
+  },
+  dividerText: {
+    marginHorizontal: Spacing.two,
+    fontSize: 14,
+  },
+  emailSection: {
+    gap: Spacing.two,
+  },
+  emailInput: {
+    borderWidth: 1,
+    borderRadius: Radius.button,
+    paddingVertical: Spacing.three,
+    paddingHorizontal: Spacing.four,
+    fontSize: 17,
+    minHeight: Spacing.touchTarget,
+  },
+  otpButton: {
+    paddingVertical: Spacing.three,
+    borderRadius: Radius.button,
+    alignItems: 'center',
+    minHeight: Spacing.touchTarget,
+    justifyContent: 'center',
+  },
+  otpButtonText: {
+    color: '#fff',
+    fontSize: 17,
+    fontWeight: '600',
+  },
+  otpSentText: {
+    fontSize: 14,
+    textAlign: 'center',
+  },
+  backLink: {
+    fontSize: 14,
+    textAlign: 'center',
     fontWeight: '600',
   },
   startFreeButton: {
