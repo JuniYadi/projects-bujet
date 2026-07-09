@@ -10,6 +10,13 @@ export type DeviceKeyRecord = {
   deviceName: string;
 };
 
+export type StoredDeviceKey = {
+  deviceKeyId: string;
+  publicKey: string;
+  privateKey: string;
+  deviceName: string;
+};
+
 function secureStoreKey(userId: string): string {
   return `bujet.deviceKey.${userId}`;
 }
@@ -21,19 +28,35 @@ async function getDeviceName(): Promise<string> {
   return model ?? 'Perangkat ini';
 }
 
+function parseStoredKey(value: string): StoredDeviceKey | null {
+  try {
+    const parsed = JSON.parse(value);
+    if (
+      parsed &&
+      typeof parsed === 'object' &&
+      typeof parsed.deviceKeyId === 'string' &&
+      typeof parsed.privateKey === 'string'
+    ) {
+      return parsed as StoredDeviceKey;
+    }
+    return null; // malformed JSON or old raw-string format
+  } catch {
+    return null; // not JSON — old raw-string format
+  }
+}
+
 export async function getOrCreateDeviceKey(
   userId: string,
 ): Promise<DeviceKeyRecord> {
-  // Check SecureStore for existing private key
-  const existingPrivateKey = await SecureStore.getItemAsync(
-    secureStoreKey(userId),
-  );
+  const storedValue = await SecureStore.getItemAsync(secureStoreKey(userId));
+  const stored = storedValue ? parseStoredKey(storedValue) : null;
 
-  if (existingPrivateKey) {
-    // Fetch public key from Supabase
+  // If valid JSON with deviceKeyId, verify the row still exists in Supabase
+  if (stored) {
     const { data } = await supabase
       .from('device_keys')
       .select('id, public_key')
+      .eq('id', stored.deviceKeyId)
       .eq('user_id', userId)
       .maybeSingle();
 
@@ -46,14 +69,12 @@ export async function getOrCreateDeviceKey(
         deviceName,
       };
     }
+    // Row missing — fall through to generate new keypair
   }
 
   // Generate new keypair
   const keypair = generateDeviceKeypair();
   const deviceName = await getDeviceName();
-
-  // Store private key in SecureStore
-  await SecureStore.setItemAsync(secureStoreKey(userId), keypair.privateKey);
 
   // Insert public key into Supabase
   const { data, error } = await supabase
@@ -72,6 +93,15 @@ export async function getOrCreateDeviceKey(
     throw error;
   }
 
+  // Store JSON record only after insert succeeds
+  const storedKey: StoredDeviceKey = {
+    deviceKeyId: data.id,
+    publicKey: keypair.publicKey,
+    privateKey: keypair.privateKey,
+    deviceName,
+  };
+  await SecureStore.setItemAsync(secureStoreKey(userId), JSON.stringify(storedKey));
+
   return {
     id: data.id,
     userId,
@@ -83,5 +113,11 @@ export async function getOrCreateDeviceKey(
 export async function getDevicePrivateKey(
   userId: string,
 ): Promise<string | null> {
-  return SecureStore.getItemAsync(secureStoreKey(userId));
+  const value = await SecureStore.getItemAsync(secureStoreKey(userId));
+  if (!value) return null;
+
+  const stored = parseStoredKey(value);
+  if (!stored) return null; // old raw-string format
+
+  return stored.privateKey;
 }
