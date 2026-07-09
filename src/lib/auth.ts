@@ -10,13 +10,8 @@ export class AuthProviderUnavailableError extends Error {
     this.name = 'AuthProviderUnavailableError';
   }
 }
-
-export async function getSessionUser(): Promise<User | null> {
-  const { data } = await supabase.auth.getSession();
-  return data.session?.user ?? null;
-}
-
 export async function signInWithApple(): Promise<User> {
+
   if (Platform.OS !== 'ios') {
     throw new AuthProviderUnavailableError(
       'Apple sign-in is not available on this device.',

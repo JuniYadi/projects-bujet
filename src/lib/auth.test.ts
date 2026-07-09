@@ -30,9 +30,6 @@ mock.module('@react-native-google-signin/google-signin', () => ({
 }));
 
 // Supabase mock
-const mockGetSession = mock(() =>
-  Promise.resolve({ data: { session: { user: { id: 'u1', email: 'test@test.com' } } }, error: null }),
-);
 const mockSignInWithIdToken = mock(() =>
   Promise.resolve({ data: { user: { id: 'u1' } }, error: null }),
 );
@@ -41,7 +38,6 @@ const mockSignOut = mock(() => Promise.resolve({ error: null }));
 mock.module('@/lib/supabase', () => ({
   supabase: {
     auth: {
-      getSession: mockGetSession,
       signInWithIdToken: mockSignInWithIdToken,
       signOut: mockSignOut,
     },
@@ -68,7 +64,6 @@ describe('auth', () => {
 
   beforeEach(async () => {
     clearGoogleWebClientId();
-    mockGetSession.mockClear();
     mockSignInWithIdToken.mockClear();
     mockSignOut.mockClear();
     mockGoogleSignIn.configure.mockClear();
@@ -77,21 +72,6 @@ describe('auth', () => {
 
     // Dynamic import after mocks are registered
     auth = await import('@/lib/auth');
-  });
-
-  describe('getSessionUser', () => {
-    it('returns the session user from supabase.auth.getSession()', async () => {
-      const user = await auth.getSessionUser();
-      expect(user).toBeDefined();
-      expect(user!.id).toBe('u1');
-      expect(mockGetSession).toHaveBeenCalledTimes(1);
-    });
-
-    it('returns null when no session exists', async () => {
-      mockGetSession.mockResolvedValueOnce({ data: { session: null }, error: null });
-      const user = await auth.getSessionUser();
-      expect(user).toBeNull();
-    });
   });
 
   describe('signInWithGoogle', () => {
