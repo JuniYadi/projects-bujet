@@ -98,12 +98,14 @@ export default function OnboardingScreen() {
           showsVerticalScrollIndicator={false}
         >
           <View style={styles.hero}>
-            <Image
-              source={require('@/assets/images/logo-glow.png')}
-              style={styles.logoImage}
-              contentFit="contain"
-              accessibilityLabel="Bujet logo"
-            />
+            <View style={styles.logoBackdrop}>
+              <Image
+                source={require('@/assets/images/logo.png')}
+                style={styles.logoImage}
+                contentFit="contain"
+                accessibilityLabel="Bujet logo"
+              />
+            </View>
             <Text style={styles.appName}>Bujet</Text>
             <Text style={styles.tagline}>Family money, minus the drama.</Text>
           </View>
@@ -233,10 +235,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: Spacing.three,
   },
+  logoBackdrop: {
+    width: 100,
+    height: 100,
+    borderRadius: 50,
+    backgroundColor: Colors.light.backgroundSelected,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: Spacing.two,
+  },
   logoImage: {
     width: 80,
     height: 80,
-    marginBottom: Spacing.two,
   },
   appName: {
     fontSize: 28,
