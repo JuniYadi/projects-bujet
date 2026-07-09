@@ -212,11 +212,11 @@ const styles = StyleSheet.create({
   },
   hero: {
     alignItems: 'center',
-    marginBottom: Spacing.five,
+    marginBottom: Spacing.three,
   },
   logoImage: {
-    width: 112,
-    height: 112,
+    width: 80,
+    height: 80,
     marginBottom: Spacing.two,
   },
   tagline: {
@@ -233,52 +233,56 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: Colors.light.textSecondary,
     lineHeight: 24,
-    marginBottom: Spacing.four,
+    marginBottom: Spacing.two,
   },
   features: {
     gap: Spacing.two,
-    marginBottom: Spacing.four,
+    marginBottom: Spacing.two,
   },
   featureCard: {
-    padding: Spacing.three,
+    padding: Spacing.two,
     borderRadius: Radius.card,
   },
   featureTitle: {
-    fontSize: 16,
+    fontSize: 14,
     fontWeight: '600',
     marginBottom: Spacing.half,
   },
   featureBody: {
-    fontSize: 14,
+    fontSize: 13,
   },
   buttons: {
     gap: Spacing.two,
   },
-  authButton: {
-    paddingVertical: Spacing.three,
-    paddingHorizontal: Spacing.four,
-    borderRadius: Radius.button,
+  socialRow: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: Spacing.three,
+  },
+  iconButton: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
     alignItems: 'center',
-    minHeight: Spacing.touchTarget,
     justifyContent: 'center',
   },
-  appleButton: {
+  appleIconButton: {
     backgroundColor: '#000',
   },
-  appleButtonText: {
+  appleIconText: {
     color: '#fff',
-    fontSize: 17,
-    fontWeight: '600',
+    fontSize: 24,
+    lineHeight: 28,
   },
-  googleButton: {
+  googleIconButton: {
     backgroundColor: '#fff',
     borderWidth: 1,
     borderColor: '#ddd',
   },
-  googleButtonText: {
-    color: '#333',
-    fontSize: 17,
-    fontWeight: '600',
+  googleIconText: {
+    color: '#4285F4',
+    fontSize: 22,
+    fontWeight: '700',
   },
   divider: {
     flexDirection: 'row',
@@ -318,24 +322,6 @@ const styles = StyleSheet.create({
   },
   otpSentText: {
     fontSize: 14,
-    textAlign: 'center',
-  },
-  backLink: {
-    fontSize: 14,
-    textAlign: 'center',
-    fontWeight: '600',
-  },
-  startFreeButton: {
-    paddingVertical: Spacing.three,
-    borderRadius: Radius.button,
-    alignItems: 'center',
-    minHeight: Spacing.touchTarget,
-    justifyContent: 'center',
     marginTop: Spacing.three,
-  },
-  startFreeText: {
-    color: '#fff',
-    fontSize: 17,
-    fontWeight: '700',
   },
 });
