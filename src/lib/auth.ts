@@ -60,7 +60,10 @@ export async function signInWithApple(): Promise<User> {
 export async function signInWithGoogle(): Promise<User> {
   const webClientId = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID;
 
-  if (!webClientId) {
+  if (
+    !webClientId ||
+    webClientId === 'your-client-id.apps.googleusercontent.com'
+  ) {
     throw new AuthProviderUnavailableError('Google belum dikonfigurasi.');
   }
 
@@ -69,8 +72,13 @@ export async function signInWithGoogle(): Promise<User> {
   });
 
   await GoogleSignin.hasPlayServices();
-  const userInfo = await GoogleSignin.signIn();
-  const idToken = userInfo.data?.idToken;
+  const result = await GoogleSignin.signIn();
+
+  if (result.type === 'cancelled') {
+    throw new AuthProviderUnavailableError('Google sign-in was cancelled.');
+  }
+
+  const idToken = result.data?.idToken;
 
   if (!idToken) {
     throw new Error('No idToken from Google sign-in');
